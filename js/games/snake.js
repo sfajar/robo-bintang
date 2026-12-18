@@ -217,6 +217,7 @@ export function start(root, app, session) {
     qView.hidden = false;
     showMathQuestion(qView, app, q, {
       n,
+      selfCount: true, // anak menghitung sendiri; angka langsung muncul
       isAlive: live,
       onDone: (star) => {
         if (!live()) return;

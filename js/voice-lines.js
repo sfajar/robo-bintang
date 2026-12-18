@@ -93,6 +93,8 @@ NUM_WORDS.forEach((w, i) => {
 // berhitung: dua kalimat utuh per soal, supaya intonasinya alami
 for (const { name } of MATH_ITEMS) {
   VOICE_LINES[`count_${name}`] = `Ada berapa ${name}? Yuk, sentuh dan hitung satu-satu!`;
+  // Ular Tangga: angka langsung muncul, anak menghitung sendiri tanpa menyentuh
+  VOICE_LINES[`count_self_${name}`] = `Ada berapa ${name}? Coba hitung sendiri, lalu pilih angkanya!`;
   for (let n = 1; n <= 10; n++) {
     VOICE_LINES[`has_${name}_${n}`] = `Ada ${numWord(n)} ${name},`;
     SHOW[`has_${name}_${n}`] = `Ada ${n} ${name},`;
@@ -193,10 +195,13 @@ export const clipKey = {
 /** Kata dieja huruf demi huruf: "B, O, L, A" (jeda antarhuruf sedikit lebih panjang). */
 export const spellOut = (word) => ({ text: [...word].join(', ') + '.', clips: [...word].map(clipKey.letter), gap: 0.22 });
 
-/** Kalimat soal berhitung untuk satu pertanyaan dari makeMathQuestion. */
-export function mathSpeech(q) {
+/**
+ * Kalimat soal berhitung untuk satu pertanyaan dari makeMathQuestion.
+ * selfCount: anak menghitung sendiri tanpa menyentuh benda (Ular Tangga).
+ */
+export function mathSpeech(q, { selfCount = false } = {}) {
   const name = q.item.name;
-  if (q.op === 'count') return line(`count_${name}`);
+  if (q.op === 'count') return line(selfCount ? `count_self_${name}` : `count_${name}`);
   if (q.op === 'more') return line('more_ask');
   if (q.op === 'make') return line(`put_${name}_${q.a}`);
   if (q.op === 'seq') {

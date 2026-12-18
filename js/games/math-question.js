@@ -22,9 +22,11 @@ const el = (tag, cls, text) => {
  * Tampilkan soal `q` (dari makeMathQuestion) di `root`.
  * onDone(star) dipanggil sekali setelah jawaban benar dan pujiannya selesai; star = benar pada percobaan pertama.
  * isAlive() false = anak sudah pindah layar (bantuan Robo berhenti). n = nomor soal (warna tombol bergeser).
+ * selfCount: benda hanya gambar (tidak bisa disentuh untuk dihitung Robo) dan angka langsung muncul,
+ * jadi anak menghitung sendiri (Ular Tangga). Bantuan Robo setelah salah tetap ada.
  * @returns {HTMLElement} elemen .game
  */
-export function showMathQuestion(root, app, q, { onDone = () => {}, isAlive = () => true, n = 0 } = {}) {
+export function showMathQuestion(root, app, q, { onDone = () => {}, isAlive = () => true, n = 0, selfCount = false } = {}) {
   let locked = false; // jawaban benar sudah dipilih
   let busy = false; // Robo sedang membantu
   let misses = 0;
@@ -37,7 +39,7 @@ export function showMathQuestion(root, app, q, { onDone = () => {}, isAlive = ()
   let answerArea; // bagian yang diredupkan selama Robo bicara
   let rightEl; // jawaban benar (berkedip pada salah kedua)
   let choicesEl = null;
-  const speech = mathSpeech(q);
+  const speech = mathSpeech(q, { selfCount });
   const live = () => isAlive() && game.isConnected && !locked;
 
   const makeItem = (tag = 'button') => {
@@ -82,6 +84,7 @@ export function showMathQuestion(root, app, q, { onDone = () => {}, isAlive = ()
   const makeGroup = (count) => {
     const g = el('div', 'group');
     for (let i = 0; i < count; i++) {
+      if (selfCount) { g.appendChild(makeItem('span')); continue; } // gambar saja
       const it = makeItem();
       it.addEventListener('pointerdown', () => {
         if (busy || locked) return;
@@ -287,7 +290,7 @@ export function showMathQuestion(root, app, q, { onDone = () => {}, isAlive = ()
       sum.append(makeGroup(q.a), opEl(q.op === '+' ? '+' : '−'), makeGroup(q.b), opEl('='), opEl('?'));
     }
     game.append(sum, makeChoices());
-    if (q.op === 'count') choicesEl.classList.add('hidden');
+    if (q.op === 'count' && !selfCount) choicesEl.classList.add('hidden');
   }
 
   const replay = el('button', 'speaker', '🔊');
