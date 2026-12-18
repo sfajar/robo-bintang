@@ -68,6 +68,16 @@ export const VOICE_LINES = {
   mission_stars_0: 'Misi selesai! Yuk, coba lagi supaya dapat bintang.',
   mission_again: 'Ayo main lagi! Kalau dapat empat bintang, kamu naik level.',
   mission_next: 'Mau misi lagi, atau pilih permainan lain?',
+  // ular tangga
+  snake_how: 'Jawab soalnya dulu. Kalau benar, kamu boleh mengocok dadu!',
+  snake_roll: 'Sekarang sentuh dadunya!',
+  snake_ladder: 'Wah, tangga! Naik!',
+  snake_snake: 'Yah, ada ular! Turun dulu. Tidak apa-apa!',
+  snake_robo_turn: 'Sekarang giliran Robo!',
+  snake_your_turn: 'Giliranmu! Jawab soalnya ya.',
+  snake_win: 'Hore! Kamu sampai duluan! Kamu menang!',
+  snake_robo_win: 'Robo sampai duluan. Seru sekali! Kamu tetap hebat!',
+  snake_again: 'Ayo main lagi! Jawab soalnya dengan teliti supaya naik level.',
 };
 
 // Yang tampil di gelembung bicara bila berbeda dari yang diucapkan (angka & huruf).

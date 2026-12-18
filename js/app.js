@@ -5,6 +5,7 @@ import * as math from './games/math.js';
 import * as spell from './games/spell.js';
 import * as maze from './games/maze.js';
 import * as match from './games/match.js';
+import * as snake from './games/snake.js';
 
 const $ = (s) => document.querySelector(s);
 const stage = $('#stage');
@@ -247,6 +248,7 @@ const GAMES = [
   { id: 'spell', mod: spell, icon: '🍎', label: 'Mengeja', bg: 'linear-gradient(160deg,#ff9ad1,#ff4fa3)', shade: '#b8236e' },
   { id: 'maze', mod: maze, icon: '🌀', label: 'Labirin', bg: 'linear-gradient(160deg,#7fe0ff,#2fa8f0)', shade: '#1a6fae' },
   { id: 'match', mod: match, icon: '🧩', label: 'Cocokkan', bg: 'linear-gradient(160deg,#8ef5cf,#21c995)', shade: '#11865f' },
+  { id: 'snake', mod: snake, icon: '🐍', label: 'Ular Tangga', bg: 'linear-gradient(160deg,#c9a8ff,#8a5cf0)', shade: '#5a32b8' },
 ];
 
 // ---------- Level ----------
@@ -286,6 +288,10 @@ function makeSession(g, level) {
 
   function render(bump = false) {
     titleEl.className = 'level-title';
+    if (!mission) { // panjang bebas (ular tangga): tanpa bahan bakar
+      titleEl.innerHTML = `<span class="lv-badge">${g.icon} Level ${level + 1}</span>`;
+      return;
+    }
     const segs = Array.from({ length: mission }, (_, i) => {
       const r = results[i];
       const cls = r === undefined ? '' : r ? ' star' : ' helped';
@@ -311,14 +317,24 @@ function makeSession(g, level) {
       endMission(g, level, results.filter(Boolean).length);
       return false;
     },
+    /** Misi panjang bebas: catat satu soal (star = benar pada percobaan pertama). */
+    record(star) {
+      if (session !== self) return;
+      results.push(Boolean(star));
+    },
+    /** Misi panjang bebas selesai; won = anak menang (ular tangga). */
+    finish({ won = null } = {}) {
+      if (session !== self) return;
+      endMission(g, level, results.filter(Boolean).length, { total: results.length, won });
+    },
   };
   return self;
 }
 
 /** Layar hasil misi: roket meluncur, bintang misi ini, naik level bila lulus. */
-function endMission(g, level, stars) {
-  const { mission, levels } = GAME_LEVELS[g.id];
-  const out = missionOutcome(stars, mission, level, levels.length);
+function endMission(g, level, stars, { total = GAME_LEVELS[g.id].mission, won = null } = {}) {
+  const { levels } = GAME_LEVELS[g.id];
+  const out = missionOutcome(stars, total, level, levels.length);
   clearStage();
   lastPrompt = line('mission_next'); // menyentuh Robo di layar ini tidak membacakan soal lama
   homeBtn.hidden = false;
@@ -330,14 +346,14 @@ function endMission(g, level, stars) {
   box.className = 'mission-end';
   const rocket = document.createElement('div');
   rocket.className = 'mission-rocket';
-  rocket.textContent = '🚀';
+  rocket.textContent = won === true ? '🏆' : '🚀';
   const row = document.createElement('div');
-  row.className = 'mission-stars';
-  for (let i = 0; i < mission; i++) {
+  row.className = 'mission-stars' + (total > 6 ? ' many' : '');
+  for (let i = 0; i < total; i++) {
     const s = document.createElement('span');
     s.className = i < stars ? 'on' : 'off';
     s.textContent = i < stars ? '⭐' : '☆';
-    s.style.setProperty('--i', 0.6 + i * 0.18 + 's');
+    s.style.setProperty('--i', 0.6 + i * (total > 6 ? 0.1 : 0.18) + 's');
     row.appendChild(s);
   }
   const buttons = document.createElement('div');
@@ -356,13 +372,14 @@ function endMission(g, level, stars) {
   box.append(rocket, row, buttons);
   stage.appendChild(box);
 
-  const result = line(`mission_stars_${stars}`);
+  // ular tangga: siapa yang menang; permainan lain: berapa bintang
+  const result = won === null ? line(`mission_stars_${stars}`) : line(won ? 'snake_win' : 'snake_robo_win');
   const talk = out.passed
     ? bigWin(
       joinSpeech(result, out.leveledUp ? line(`levelup_${out.nextLevel + 1}`) : line('all_done')),
       out.leveledUp ? `NAIK LEVEL ${out.nextLevel + 1}! 🚀` : 'JUARA! 🏆',
     )
-    : say(joinSpeech(result, line('mission_again')));
+    : say(joinSpeech(result, line(won === null ? 'mission_again' : 'snake_again')));
   busyWhile(talk, 20000); // pengumuman bintang & naik level tidak terpotong sentuhan Robo
   talk.then(() => { if (box.isConnected) instruct(line('mission_next')); });
 }

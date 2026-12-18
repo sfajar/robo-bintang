@@ -499,11 +499,70 @@ export const MATCH_LEVELS = [
 ];
 
 // mission = jumlah soal dalam satu misi
+// ---------- Ular tangga ----------
+// Papan 30 kotak, 6 kolom × 5 baris, nomor zig-zag mulai kiri bawah. Soal sebelum dadu = soal Berhitung.
+export const SNAKE_SIZE = 30;
+export const SNAKE_COLS = 6;
+export const SNAKE_LEVELS = MATH_LEVELS.map(({ kind, max, label }) => ({ kind, max, label }));
+
+/** Letak kotak n (1..size): row 0 = baris bawah; baris genap ke kanan, baris ganjil ke kiri. */
+export function snakeCell(n, cols = SNAKE_COLS) {
+  const row = Math.floor((n - 1) / cols);
+  const k = (n - 1) % cols;
+  return { row, col: row % 2 === 0 ? k : cols - 1 - k };
+}
+
+/**
+ * Papan acak: `ladders` tangga dan `snakes` ular. Ujungnya di kotak 2..size-1, tidak ada dua ujung
+ * di kotak yang sama (jadi tidak berantai). Tangga naik >= 1 baris dan <= 15 kotak;
+ * ular turun >= 1 baris dan <= 12 kotak, supaya tidak terlalu menyedihkan.
+ */
+export function makeSnakeBoard(rnd = Math.random, { size = SNAKE_SIZE, cols = SNAKE_COLS, ladders = 3, snakes = 3 } = {}) {
+  const rowOf = (n) => Math.floor((n - 1) / cols);
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const used = new Set();
+    const pickJump = (up) => {
+      for (let t = 0; t < 200; t++) {
+        const a = randInt(2, size - 1, rnd);
+        const b = randInt(2, size - 1, rnd);
+        const [from, to] = up ? [Math.min(a, b), Math.max(a, b)] : [Math.max(a, b), Math.min(a, b)];
+        if (rowOf(from) === rowOf(to) || Math.abs(to - from) > (up ? 15 : 12)) continue;
+        if (used.has(from) || used.has(to)) continue;
+        used.add(from);
+        used.add(to);
+        return [from, to];
+      }
+      return null;
+    };
+    const L = Array.from({ length: ladders }, () => pickJump(true));
+    const S = Array.from({ length: snakes }, () => pickJump(false));
+    if ([...L, ...S].some((j) => j === null)) continue; // jarang: ulangi dari awal
+    return { size, ladders: L, snakes: S, jumps: Object.fromEntries([...L, ...S]) };
+  }
+  // sumber acak macet: papan tetap yang sah, supaya permainan tidak pernah tergantung
+  const L = [[3, 12], [8, 19], [14, 26]];
+  const S = [[17, 6], [23, 13], [28, 20]];
+  return { size, ladders: L, snakes: S, jumps: Object.fromEntries([...L, ...S]) };
+}
+
+/**
+ * Satu lemparan dari kotak `pos`. Bidak melangkah satu-satu (steps), lalu tangga/ular di kotak tujuan.
+ * Melewati kotak terakhir = menang, berhenti di kotak terakhir (tidak harus pas).
+ */
+export function snakeMove(board, pos, roll) {
+  const won = pos + roll >= board.size;
+  const landed = Math.min(pos + roll, board.size);
+  const to = board.jumps[landed];
+  const jump = to === undefined ? null : { kind: to > landed ? 'ladder' : 'snake', to };
+  return { steps: range(pos + 1, landed), landed, jump, end: jump ? to : landed, won };
+}
+
 export const GAME_LEVELS = {
   math: { mission: 5, levels: MATH_LEVELS },
   spell: { mission: 5, levels: SPELL_LEVELS },
   maze: { mission: 3, levels: MAZE_LEVELS },
   match: { mission: 5, levels: MATCH_LEVELS },
+  snake: { mission: 0, levels: SNAKE_LEVELS }, // 0 = panjang bebas, sampai ada yang finis
 };
 
 // ---------- Kemajuan lama (sebelum 10 level) ----------

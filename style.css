@@ -1151,3 +1151,133 @@ button {
 }
 
 .helping .more-group, .helping .check-btn { pointer-events: none; }
+
+/* ---------- Menu: 5 permainan (3 + 2; HP tegak 2 + 2 + 1 lebar; HP miring 5 sebaris) ---------- */
+.menu {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  width: min(100%, 860px, calc((100 * var(--vh) - 250px) * 1.6));
+}
+.menu-card { grid-column: span 2; }
+.menu-card:nth-child(4) { grid-column: 2 / span 2; }
+@media (max-width: 600px) and (orientation: portrait) {
+  .menu { grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100%, calc((100 * var(--vh) - 230px) * .75)); }
+  .menu-card, .menu-card:nth-child(4) { grid-column: auto; }
+  .menu-card:nth-child(5) { grid-column: 1 / -1; aspect-ratio: 2.4; flex-direction: row; gap: 14px; }
+}
+@media (max-height: 680px) and (orientation: landscape) {
+  .menu { grid-template-columns: repeat(5, minmax(0, 1fr)); width: min(100%, 900px); }
+  .menu-card, .menu-card:nth-child(4) { grid-column: auto; }
+  .menu-card { font-size: clamp(15px, 2.3vw, 24px); text-align: center; line-height: 1.1; }
+}
+
+/* ---------- Ular tangga ---------- */
+.snake-root { width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.snake-wrap[hidden], .snake-q[hidden] { display: none !important; }
+.snake-q { width: 100%; display: flex; justify-content: center; }
+.snake-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(10px, calc(2 * var(--vh)), 22px);
+  animation: popIn .4s cubic-bezier(.3, 1.6, .5, 1);
+}
+.snake-board {
+  --bw: min(calc(100vw - 36px), 620px, calc((100 * var(--vh) - 330px) * 1.2));
+  width: var(--bw);
+  aspect-ratio: 6 / 5;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  grid-template-rows: repeat(5, 1fr);
+  border-radius: 22px;
+  overflow: hidden;
+  border: 4px solid #ffffff40;
+  box-shadow: 0 12px 30px #0007;
+  container-type: inline-size;
+}
+.sq { position: relative; background: #3b2f8f; }
+.sq.alt { background: #4c3fae; }
+.sq.start { background: #2b8a6e; }
+.sq.finish { background: linear-gradient(160deg, #ffd23f, #f59f00); }
+.sq-num {
+  position: absolute;
+  top: 6%;
+  left: 8%;
+  font-size: calc(100cqw / 6 * .24);
+  font-weight: 900;
+  line-height: 1;
+  color: #ffffffb3;
+}
+.sq-goal { position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(100cqw / 6 * .5); }
+.snake-art { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.snake-art .rail { stroke: #ffd23f; stroke-width: .07; stroke-linecap: round; }
+.snake-art .rung { stroke: #ffe8a3; stroke-width: .055; stroke-linecap: round; }
+.snake-art .body { fill: none; stroke-linecap: round; }
+.token {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: calc(100cqw / 6 * .55);
+  line-height: 1;
+  filter: drop-shadow(0 3px 0 #0006);
+  transition: left .28s ease, top .28s ease;
+  pointer-events: none;
+  z-index: 2;
+}
+.token.kid { z-index: 3; }
+.token.jump { transition: left .8s cubic-bezier(.4, 0, .2, 1), top .8s cubic-bezier(.4, 0, .2, 1); }
+.snake-side { display: flex; align-items: center; gap: clamp(14px, 4vw, 30px); }
+.snake-players { display: flex; gap: 10px; }
+.chip {
+  width: clamp(48px, calc(7 * var(--vh)), 64px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: clamp(26px, calc(4 * var(--vh)), 36px);
+  background: #ffffff14;
+  border: 3px solid #ffffff2e;
+  opacity: .5;
+  transition: transform .2s, opacity .2s, box-shadow .2s;
+}
+.chip.on { opacity: 1; background: #ffffff30; border-color: #ffd23f; transform: scale(1.1); box-shadow: 0 0 18px #ffd23f88; }
+.dice {
+  width: clamp(72px, calc(11 * var(--vh)), 104px);
+  aspect-ratio: 1;
+  border-radius: 22%;
+  background: linear-gradient(160deg, #fff, #e3e0ff);
+  box-shadow: 0 7px 0 #9b93d9, 0 12px 24px #0006;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  padding: 13%;
+  transition: transform .12s, opacity .2s, filter .2s;
+}
+.dice .pip { border-radius: 50%; margin: 14%; }
+.dice .pip.on { background: #2b1d6b; }
+.dice.locked { opacity: .45; filter: saturate(.4); }
+.dice.ready { animation: diceGlow 1.1s ease-in-out infinite; }
+.dice.rolling { animation: diceRoll .17s linear infinite; }
+.dice:active { transform: translateY(5px); box-shadow: 0 2px 0 #9b93d9; }
+@keyframes diceGlow { 50% { transform: scale(1.08); box-shadow: 0 7px 0 #9b93d9, 0 0 28px #ffd23fcc; } }
+@keyframes diceRoll { 25% { transform: rotate(-14deg) scale(1.05); } 75% { transform: rotate(14deg) scale(1.05); } }
+.mission-stars.many { flex-wrap: wrap; justify-content: center; max-width: min(92vw, 560px); gap: 6px; }
+.mission-stars.many span { font-size: clamp(30px, 6vw, 46px); }
+@media (max-height: 680px) and (orientation: landscape) {
+  .snake-wrap { flex-direction: row; gap: 18px; }
+  .snake-board { --bw: min(60vw, calc((100 * var(--vh) - 100px) * 1.2)); }
+  .snake-side { flex-direction: column; gap: 12px; }
+}
+
+/* ---------- Layar hasil misi di layar pendek (semua permainan) ---------- */
+@media (max-height: 700px) and (orientation: portrait) {
+  .mission-rocket { font-size: clamp(64px, calc(14 * var(--vh)), 150px); line-height: 1.1; }
+  .mission-stars.many span { font-size: clamp(24px, calc(4.4 * var(--vh)), 46px); }
+}
+@media (max-height: 680px) and (orientation: landscape) {
+  .mission-end { gap: clamp(6px, calc(2.5 * var(--vh)), 18px); padding: 6px; }
+  .mission-rocket { font-size: clamp(48px, calc(20 * var(--vh)), 120px); line-height: 1.05; }
+  .mission-stars span { font-size: clamp(30px, calc(11 * var(--vh)), 60px); }
+  .mission-stars.many span { font-size: clamp(24px, calc(8 * var(--vh)), 44px); }
+  .mission-buttons { flex-direction: row; flex-wrap: nowrap; }
+  .mission-btn { min-height: 62px; padding-block: 8px; }
+}
