@@ -643,3 +643,51 @@ export function isLocalServer(hostname) {
   const [a, b] = [Number(m[1]), Number(m[2])];
   return a === 127 || a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
 }
+
+// ---------- Batas main: 15 menit bermain, lalu istirahat 1 jam ----------
+// Disimpan di perangkat sebagai { used, restUntil, lastPlay } (milidetik).
+// used = lama bermain sejak istirahat terakhir; restUntil = istirahat selesai (0 = tidak istirahat).
+export const PLAY_LIMIT_MS = 15 * 60_000;
+export const REST_MS = 60 * 60_000;
+export const LAST_MISSION_MS = 2 * 60_000; // sisa waktu ini atau kurang: misi baru = misi terakhir
+export const GRACE_MS = 5 * 60_000; // misi yang belum selesai boleh berjalan selama ini setelah waktu habis
+
+const positive = (v) => (Number.isFinite(v) && v > 0 ? v : 0);
+
+export const freshPlay = (now) => ({ used: 0, restUntil: 0, lastPlay: now });
+export const startRest = (now) => ({ used: 0, restUntil: now + REST_MS, lastPlay: now });
+export const isResting = (s, now) => s.restUntil > now;
+/** 0 = istirahat baru mulai, 1 = selesai (untuk bulan yang terisi). */
+export const restProgress = (s, now) => Math.min(1, Math.max(0, 1 - (s.restUntil - now) / REST_MS));
+export const timeUp = (s) => s.used >= PLAY_LIMIT_MS;
+export const mustRestNow = (s) => s.used >= PLAY_LIMIT_MS + GRACE_MS;
+export const lastMission = (s) => !timeUp(s) && PLAY_LIMIT_MS - s.used <= LAST_MISSION_MS;
+
+/**
+ * Baca waktu main tersimpan. Data rusak dianggap kosong; jam yang dimundurkan tidak bisa
+ * membuat istirahat lebih dari 1 jam. Istirahat yang sudah lewat, atau tidak bermain
+ * 1 jam atau lebih, memberi 15 menit baru.
+ */
+export function loadPlayClock(raw, now) {
+  const o = raw && typeof raw === 'object' ? raw : {};
+  const lastPlay = Math.min(positive(o.lastPlay), now);
+  const restUntil = Math.min(positive(o.restUntil), now + REST_MS);
+  if (restUntil > now) return { used: 0, restUntil, lastPlay };
+  if (restUntil || now - lastPlay >= REST_MS) return freshPlay(now);
+  return { used: Math.min(positive(o.used), PLAY_LIMIT_MS + GRACE_MS), restUntil: 0, lastPlay };
+}
+
+/** Tambah `ms` waktu bermain (halaman terlihat). Jeda 1 jam atau lebih dihitung istirahat. */
+export function addPlay(s, ms, now) {
+  const base = now - s.lastPlay >= REST_MS ? 0 : s.used;
+  return { used: Math.min(base + Math.max(0, ms), PLAY_LIMIT_MS + GRACE_MS), restUntil: s.restUntil, lastPlay: now };
+}
+
+/** Soal untuk orang tua: dua bilangan 12–49 yang dijumlahkan dengan simpanan (mis. 27 + 48). */
+export function makeParentQuestion(rnd = Math.random) {
+  const ones = 2 + Math.floor(rnd() * 8); // 2..9
+  const lo = Math.max(2, 10 - ones); // satuan kedua: jumlah satuan >= 10
+  const a = (1 + Math.floor(rnd() * 4)) * 10 + ones;
+  const b = (1 + Math.floor(rnd() * 4)) * 10 + lo + Math.floor(rnd() * (10 - lo));
+  return { a, b, answer: a + b };
+}

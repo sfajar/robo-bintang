@@ -1,11 +1,15 @@
 import { say, sfx, unlockAudio, onSpeech, onVoiceCheck, stopSpeech, preloadVoice, voiceClipsAvailable } from './audio.js';
-import { pick, GAME_LEVELS, missionOutcome, settleWithin, migrateUnlocked } from './logic.js';
+import {
+  pick, GAME_LEVELS, missionOutcome, settleWithin, migrateUnlocked,
+  loadPlayClock, addPlay, timeUp, mustRestNow, lastMission, startRest, freshPlay, isResting,
+} from './logic.js';
 import { line, joinSpeech, VOICE_LINES } from './voice-lines.js';
 import * as math from './games/math.js';
 import * as spell from './games/spell.js';
 import * as maze from './games/maze.js';
 import * as match from './games/match.js';
 import * as snake from './games/snake.js';
+import { showRest } from './rest.js';
 
 const $ = (s) => document.querySelector(s);
 const stage = $('#stage');
@@ -32,8 +36,8 @@ export const ROBO_SVG = `
   <rect x="4" y="46" width="12" height="24" rx="6" fill="#ff6fb5"/>
   <rect x="104" y="46" width="12" height="24" rx="6" fill="#ff6fb5"/>
   <rect x="26" y="38" width="68" height="40" rx="18" fill="#2b1b78"/>
-  <circle cx="45" cy="56" r="9" fill="#3ee6b0"/><circle cx="48" cy="53" r="3" fill="#fff"/>
-  <circle cx="75" cy="56" r="9" fill="#3ee6b0"/><circle cx="78" cy="53" r="3" fill="#fff"/>
+  <circle class="robo-eye" cx="45" cy="56" r="9" fill="#3ee6b0"/><circle class="robo-eye-shine" cx="48" cy="53" r="3" fill="#fff"/>
+  <circle class="robo-eye" cx="75" cy="56" r="9" fill="#3ee6b0"/><circle class="robo-eye-shine" cx="78" cy="53" r="3" fill="#fff"/>
   <path class="robo-mouth" d="M50 68 Q60 76 70 68" stroke="#3ee6b0" stroke-width="4" fill="none" stroke-linecap="round"/>
   <circle cx="32" cy="72" r="4" fill="#ff6fb5" opacity=".7"/><circle cx="88" cy="72" r="4" fill="#ff6fb5" opacity=".7"/>
   <rect x="34" y="96" width="52" height="34" rx="12" fill="url(#rbb)" stroke="#5b3cc4" stroke-width="4"/>
@@ -277,6 +281,9 @@ function showTitle() {
 
 let cleanup = null;
 let session = null; // misi yang sedang dimainkan
+let screen = 'start'; // start | menu | picker | play | end | rest
+let endTalking = false; // layar hasil: Robo masih mengumumkan bintang
+let stageGen = 0; // bertambah setiap layar diganti
 
 /**
  * Satu misi di satu level: beberapa soal, masing-masing mengisi satu ruas bahan bakar roket
@@ -336,6 +343,8 @@ function endMission(g, level, stars, { total = GAME_LEVELS[g.id].mission, won = 
   const { levels } = GAME_LEVELS[g.id];
   const out = missionOutcome(stars, total, level, levels.length);
   clearStage();
+  screen = 'end';
+  endTalking = true;
   lastPrompt = line('mission_next'); // menyentuh Robo di layar ini tidak membacakan soal lama
   homeBtn.hidden = false;
   if (out.leveledUp) unlock(g.id, out.nextLevel + 1);
@@ -381,11 +390,19 @@ function endMission(g, level, stars, { total = GAME_LEVELS[g.id].mission, won = 
     )
     : say(joinSpeech(result, line(won === null ? 'mission_again' : 'snake_again')));
   busyWhile(talk, 20000); // pengumuman bintang & naik level tidak terpotong sentuhan Robo
-  talk.then(() => { if (box.isConnected) instruct(line('mission_next')); });
+  talk.then(() => {
+    endTalking = false;
+    if (!box.isConnected) return;
+    // waktu main habis selama misi ini: setelah pengumuman, istirahat (bukan menu)
+    if (timeUp(play)) goRest(true);
+    else instruct(line('mission_next'));
+  });
 }
 
 function clearStage() {
   if (cleanup) { cleanup(); cleanup = null; }
+  stageGen += 1;
+  robo.classList.remove('sleeping');
   session = null;
   lastHold = null;
   stopSpeech();
@@ -393,7 +410,9 @@ function clearStage() {
 }
 
 function home(speak = true) {
+  if (restGate()) return;
   clearStage();
+  screen = 'menu';
   showTitle();
   homeBtn.hidden = true;
   const menu = document.createElement('div');
@@ -420,7 +439,9 @@ const PLANET_COLORS = [
 
 /** Layar pilih level: setiap level adalah planet. */
 function openPicker(g) {
+  if (restGate()) return;
   clearStage();
+  screen = 'picker';
   homeBtn.hidden = false;
   titleEl.className = '';
   titleEl.textContent = g.label;
@@ -455,14 +476,78 @@ function openPicker(g) {
   instruct(line(open === 1 ? 'pick_first' : 'pick_more'));
 }
 
-function startLevel(g, levelIndex) {
+async function startLevel(g, levelIndex) {
+  if (restGate()) return;
   clearStage();
+  screen = 'play';
   homeBtn.hidden = false;
+  if (lastMission(play)) {
+    // sisa waktu 2 menit atau kurang: anak diberi tahu ini misi terakhir sebelum istirahat
+    const gen = stageGen;
+    const note = document.createElement('div');
+    note.className = 'last-mission';
+    note.innerHTML = '<span class="lm-moon">🌙</span><span class="lm-text">Misi terakhir</span>';
+    stage.appendChild(note);
+    await busyWhile(say(line('rest_last')), 8000);
+    if (gen !== stageGen) return; // anak sudah pindah layar
+    note.remove();
+  }
   session = makeSession(g, levelIndex);
   cleanup = g.mod.start(stage, api, session) || null;
 }
 
 homeBtn.addEventListener('click', () => { sfx.tap(); home(); });
+
+// ---------- Batas main: 15 menit, lalu istirahat 1 jam ----------
+const readPlay = () => { try { return JSON.parse(localStorage.getItem('rb-play')); } catch { return null; } };
+let play = loadPlayClock(readPlay(), Date.now());
+const savePlay = () => localStorage.setItem('rb-play', JSON.stringify(play));
+let started = false; // tombol ▶ sudah ditekan
+
+/** Waktunya istirahat? Tampilkan layar istirahat dan kembalikan true. */
+function restGate() {
+  if (isResting(play, Date.now())) { goRest(false); return true; }
+  if (timeUp(play)) { goRest(true); return true; }
+  return false;
+}
+
+/** Layar istirahat. fresh = istirahat baru dimulai sekarang (bukan halaman dibuka lagi saat istirahat). */
+function goRest(fresh) {
+  if (fresh) { play = startRest(Date.now()); savePlay(); }
+  clearStage();
+  screen = 'rest';
+  homeBtn.hidden = true;
+  titleEl.className = '';
+  titleEl.textContent = 'Istirahat';
+  robo.classList.add('sleeping');
+  const wake = () => { play = freshPlay(Date.now()); savePlay(); };
+  cleanup = showRest(stage, api, {
+    getState: () => play,
+    onOver: () => {
+      wake();
+      home(false);
+      instruct(line('rest_over')).then(() => { if (screen === 'menu') lastPrompt = line('menu'); });
+    },
+    onUnlock: () => { wake(); home(); },
+  });
+  instruct(line(fresh ? 'rest_time' : 'rest_still')).then(() => { if (screen === 'rest') lastPrompt = line('rest_still'); });
+}
+
+// Hitung waktu bermain tiap detik, hanya saat halaman terlihat (HP dikunci / pindah aplikasi = berhenti).
+let lastTick = performance.now();
+document.addEventListener('visibilitychange', () => { lastTick = performance.now(); });
+setInterval(() => {
+  const t = performance.now();
+  const dt = Math.min(t - lastTick, 5000);
+  lastTick = t;
+  if (!started || screen === 'rest' || document.visibilityState !== 'visible') return;
+  play = addPlay(play, dt, Date.now());
+  savePlay();
+  // waktu habis: di menu / pilih level / layar hasil (setelah pengumuman) langsung istirahat;
+  // di tengah misi, misi boleh selesai, tapi paling lama 5 menit lagi
+  const idle = screen === 'menu' || screen === 'picker' || (screen === 'end' && !endTalking);
+  if (mustRestNow(play) || (timeUp(play) && idle)) goRest(true);
+}, 1000);
 
 export const api = { say, instruct, stopSpeech, sfx, celebrate, cheer, holdUntil, bigWin, oops, confetti, addStar, home };
 
@@ -494,8 +579,13 @@ $('#startBtn').addEventListener('click', () => {
   unlockAudio();
   sfx.win();
   $('#startScreen').classList.add('hide');
-  home(false);
-  say(line('hello')).then(() => { lastPrompt = line('menu'); });
+  started = true;
+  lastTick = performance.now();
+  // dibuka lagi saat masih istirahat (atau waktu sudah habis): langsung layar istirahat
+  if (!restGate()) {
+    home(false);
+    say(line('hello')).then(() => { lastPrompt = line('menu'); });
+  }
   // unduh rekaman yang sering dipakai (pujian, huruf, angka) supaya langsung terdengar
   preloadVoice(Object.keys(VOICE_LINES).filter((k) => /^(praise|retry|helped|help_|take_|need_|more_|seq_|first_ask|missing_ask|maze_locked|maze_open|letter|num|menu|pick)/.test(k)));
 });

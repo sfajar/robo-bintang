@@ -1281,3 +1281,110 @@ button {
   .mission-buttons { flex-direction: row; flex-wrap: nowrap; }
   .mission-btn { min-height: 62px; padding-block: 8px; }
 }
+
+/* ---------- Batas main 15 menit: layar istirahat ---------- */
+.rest {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(6px, calc(2 * var(--vh)), 18px);
+}
+.rest-moon {
+  --m: min(56vw, calc(34 * var(--vh)), 280px);
+  position: relative;
+  width: var(--m);
+  height: var(--m);
+  flex-shrink: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #2b1b78cc;
+  border: 4px solid #ffe9a0;
+  box-shadow: 0 0 46px #ffd23f55, inset 0 0 30px #0007;
+}
+.rest-moon-fill {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: calc(var(--p, 0) * 100%);
+  background: linear-gradient(180deg, #fff6c4, var(--yellow));
+  transition: height 1.5s ease;
+}
+.rest-moon-face { position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--m) * .46); }
+.rest-zzz { font-size: clamp(30px, calc(7 * var(--vh)), 56px); line-height: 1; animation: zzz 2.6s ease-in-out infinite; }
+@keyframes zzz {
+  0%, 100% { transform: translate(-6px, 4px) rotate(-8deg); opacity: .55; }
+  50% { transform: translate(8px, -6px) rotate(8deg); opacity: 1; }
+}
+.rest-note { margin: 0; font-size: clamp(14px, calc(2.4 * var(--vh)), 18px); font-weight: 800; color: #ffffffb0; }
+.rest-key {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  font-size: 22px;
+  background: #ffffff1c;
+  border: 2px solid #ffffff40;
+  opacity: .8;
+}
+/* Robo tidur selama istirahat */
+#robo.sleeping .robo-eye { transform: scaleY(.14); transform-box: fill-box; transform-origin: center; }
+#robo.sleeping .robo-eye-shine { opacity: 0; }
+#robo.sleeping #roboBody { animation-duration: 6s; }
+
+/* Kunci orang tua */
+.parent-panel {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 10px;
+  background: #0b0626d9;
+}
+.parent-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  max-height: 100%;
+  padding: 18px 18px 20px;
+  border-radius: 24px;
+  background: linear-gradient(180deg, #3a2896, #22166a);
+  border: 2px solid #ffffff33;
+  box-shadow: 0 10px 40px #0009;
+}
+.parent-title { margin: 0 34px 0 0; max-width: 15em; font-size: 15px; font-weight: 800; color: #ffffffcc; text-align: center; }
+.parent-ask { min-width: 7ch; font-size: clamp(28px, calc(5.5 * var(--vh)), 40px); font-weight: 900; color: var(--white); text-align: center; }
+.parent-pad { display: grid; grid-template-columns: repeat(3, auto); gap: 8px; }
+.parent-pad button {
+  width: clamp(56px, calc(9 * var(--vh)), 70px);
+  height: clamp(44px, calc(7.5 * var(--vh)), 58px);
+  border-radius: 14px;
+  font-size: 24px;
+  font-weight: 900;
+  color: #2b1b78;
+  background: linear-gradient(180deg, #ffffff, #dcd3ff);
+  box-shadow: 0 4px 0 #8d7fd6;
+}
+.parent-pad button:active { transform: translateY(3px); box-shadow: 0 1px 0 #8d7fd6; }
+.parent-pad button.ok { color: #0b4d38; background: linear-gradient(180deg, #8ef5cf, #21c995); box-shadow: 0 4px 0 #11865f; font-size: 20px; }
+.parent-close { position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; border-radius: 50%; font-size: 18px; color: #fff; background: #ffffff22; }
+@media (max-height: 520px) and (orientation: landscape) {
+  .parent-card { display: grid; grid-template-columns: auto auto; grid-template-areas: "title pad" "ask pad"; column-gap: 24px; row-gap: 8px; align-items: center; }
+  .parent-title { grid-area: title; align-self: end; margin: 0; }
+  .parent-ask { grid-area: ask; align-self: start; }
+  .parent-pad { grid-area: pad; }
+  .parent-close { top: 6px; right: auto; left: 6px; }
+}
+
+/* "Misi terakhir" sebelum misi dimulai */
+.last-mission { display: flex; flex-direction: column; align-items: center; gap: 6px; animation: popIn .4s ease-out; }
+.last-mission .lm-moon { font-size: clamp(64px, calc(16 * var(--vh)), 130px); line-height: 1; }
+.last-mission .lm-text { font-size: clamp(28px, calc(6 * var(--vh)), 48px); font-weight: 900; color: var(--yellow); text-shadow: 0 4px 0 #c2187a; }

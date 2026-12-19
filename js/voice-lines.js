@@ -78,6 +78,11 @@ export const VOICE_LINES = {
   snake_win: 'Hore! Kamu sampai duluan! Kamu menang!',
   snake_robo_win: 'Robo sampai duluan. Seru sekali! Kamu tetap hebat!',
   snake_again: 'Ayo main lagi! Jawab soalnya dengan teliti supaya naik level.',
+  // batas main 15 menit, lalu istirahat 1 jam
+  rest_last: 'Ini misi terakhir dulu ya! Setelah ini, kita istirahat.',
+  rest_time: 'Waktunya istirahat! Matamu dan badanmu perlu istirahat. Ayo main lagi nanti ya!',
+  rest_still: 'Robo masih tidur. Kita istirahat dulu ya. Nanti kita main lagi!',
+  rest_over: 'Istirahat selesai! Ayo main lagi!',
 };
 
 // Yang tampil di gelembung bicara bila berbeda dari yang diucapkan (angka & huruf).
